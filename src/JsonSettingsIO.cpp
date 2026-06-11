@@ -105,6 +105,7 @@ bool JsonSettingsIO::saveState(const CrossPointState& s, const char* path) {
   doc["pendingBookmarkProgress"] = s.pendingBookmarkProgress;
   doc["pendingBookmarkParagraphIndex"] = s.pendingBookmarkParagraphIndex;
   doc["showBootScreen"] = s.showBootScreen;
+  doc["affirmationText"] = s.affirmationText;
 
   String json;
   serializeJson(doc, json);
@@ -145,6 +146,11 @@ bool JsonSettingsIO::loadState(CrossPointState& s, const char* json) {
   s.pendingBookmarkProgress = doc["pendingBookmarkProgress"] | static_cast<float>(-1.0f);
   s.pendingBookmarkParagraphIndex = doc["pendingBookmarkParagraphIndex"] | static_cast<uint16_t>(UINT16_MAX);
   s.showBootScreen = doc["showBootScreen"] | true;
+  {
+    const std::string affirmation = doc["affirmationText"] | std::string("");
+    strncpy(s.affirmationText, affirmation.c_str(), CrossPointState::AFFIRMATION_MAX_CHARS);
+    s.affirmationText[CrossPointState::AFFIRMATION_MAX_CHARS] = '\0';
+  }
   return true;
 }
 

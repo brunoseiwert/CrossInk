@@ -308,6 +308,10 @@ inline std::vector<SettingInfo> getSettingsList(const SdCardFontRegistry* regist
                           {StrId::STR_LIST_VIEW, StrId::STR_GRID_VIEW}, "recentBooksView", StrId::STR_CAT_DISPLAY));
     add(SettingInfo::Toggle(StrId::STR_SUNLIGHT_FADING_FIX, &CrossPointSettings::fadingFix, "fadingFix",
                             StrId::STR_CAT_DISPLAY));
+    add(SettingInfo::Toggle(StrId::STR_AFFIRMATIONS_SLEEP_SCREEN, &CrossPointSettings::enableAffirmations,
+                            "enableAffirmations", StrId::STR_CAT_DISPLAY));
+    add(SettingInfo::Toggle(StrId::STR_BIRTHDAY_WISH, &CrossPointSettings::enableBirthdayWish, "enableBirthdayWish",
+                            StrId::STR_CAT_DISPLAY));
 
     // --- Reader ---
     // Built-in font-family entry. Replaced per-call with a registry-aware
@@ -749,7 +753,7 @@ inline std::vector<SettingInfo> buildGroupedDisplaySettingsList(const std::vecto
 
 inline std::vector<SettingInfo> buildDisplaySleepSettingsList(const std::vector<SettingInfo>& allSettings) {
   std::vector<SettingInfo> sleepSettings;
-  sleepSettings.reserve(4);
+  sleepSettings.reserve(6);
 
   auto addSleepSetting = [&](StrId nameId, StrId displayNameId) {
     const auto it = std::find_if(allSettings.begin(), allSettings.end(),
@@ -764,6 +768,8 @@ inline std::vector<SettingInfo> buildDisplaySleepSettingsList(const std::vector<
   addSleepSetting(StrId::STR_SLEEP_COVER_MODE, StrId::STR_SLEEP_COVER_MODE_SHORT);
   addSleepSetting(StrId::STR_SLEEP_COVER_FILTER, StrId::STR_SLEEP_COVER_FILTER_SHORT);
   addSleepSetting(StrId::STR_QUICK_RESUME_TIMEOUT, StrId::STR_QUICK_RESUME_TIMEOUT);
+  addSleepSetting(StrId::STR_AFFIRMATIONS_SLEEP_SCREEN, StrId::STR_AFFIRMATIONS_SLEEP_SCREEN);
+  addSleepSetting(StrId::STR_BIRTHDAY_WISH, StrId::STR_BIRTHDAY_WISH);
 
   return sleepSettings;
 }

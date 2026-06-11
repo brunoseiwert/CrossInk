@@ -9,6 +9,7 @@ class CrossPointState {
 
  public:
   static constexpr uint8_t SLEEP_RECENT_COUNT = 16;
+  static constexpr uint16_t AFFIRMATION_MAX_CHARS = 320;
 
   std::string openEpubPath;
   std::string favoriteSleepImagePath;
@@ -19,6 +20,7 @@ class CrossPointState {
   uint8_t readerActivityLoadCount = 0;
   bool lastSleepFromReader = false;
   bool showBootScreen = true;
+  char affirmationText[AFFIRMATION_MAX_CHARS + 1] = {};
 
   // Returns true if idx was shown within the last checkCount picks.
   // Walks backwards from the most recently written slot.
