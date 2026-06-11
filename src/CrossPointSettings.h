@@ -390,6 +390,10 @@ class CrossPointSettings {
   uint8_t bionicReadingEnabled = 0;
   // Guide Dots - places a middle dot between words to guide the eye
   uint8_t guideReadingEnabled = 0;
+  // Sleep screen affirmations toggle
+  uint8_t enableAffirmations = 1;
+  // Birthday wish toggle
+  uint8_t enableBirthdayWish = 1;
   // SD card font family name, including optional range suffix (empty = use built-in fontFamily)
   char sdFontFamilyName[64] = "";
   // Show hidden files/directories (starting with '.') in the file browser (0 = hidden, 1 = show)

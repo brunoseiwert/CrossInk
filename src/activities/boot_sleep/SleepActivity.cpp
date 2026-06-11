@@ -17,6 +17,7 @@
 #include "../reader/EpubReaderActivity.h"
 #include "../reader/TxtReaderActivity.h"
 #include "../reader/XtcReaderActivity.h"
+#include "Affirmation.h"
 #include "AppVersion.h"
 #include "CrossPointSettings.h"
 #include "CrossPointState.h"
@@ -437,6 +438,118 @@ void SleepActivity::onEnter() {
   }
 }
 
+void SleepActivity::drawAffirmationOverlay() const {
+  const char* affirmation = Affirmation::textForSleepScreen();
+  if (!affirmation || affirmation[0] == '\0') {
+    return;
+  }
+
+  const int pageWidth = renderer.getScreenWidth();
+  const int pageHeight = renderer.getScreenHeight();
+  int safeTop = 0;
+  int safeRight = 0;
+  int safeBottom = 0;
+  int safeLeft = 0;
+  renderer.getOrientedViewableTRBL(&safeTop, &safeRight, &safeBottom, &safeLeft);
+
+  const int safeWidth = pageWidth - safeLeft - safeRight;
+  if (safeWidth < 80) {
+    return;
+  }
+
+  constexpr int boxPaddingX = 10;
+  constexpr int boxPaddingY = 8;
+  constexpr int boxMarginX = 20;
+  const int maxBoxWidth = std::max(80, safeWidth - boxMarginX * 2);
+  const int maxTextWidth = std::max(20, maxBoxWidth - boxPaddingX * 2);
+  const int lineHeight = renderer.getLineHeight(CHAREINK_14_FONT_ID);
+  const int topPadding = std::max(safeTop + 8, 0);
+  const int availableHeight = pageHeight - safeBottom - topPadding;
+  const int maxLines = std::max(1, (availableHeight - boxPaddingY * 2) / std::max(1, lineHeight));
+  const auto lines = renderer.wrappedText(CHAREINK_14_FONT_ID, affirmation, maxTextWidth, maxLines);
+  if (lines.empty()) {
+    return;
+  }
+
+  int longestLineWidth = 0;
+  for (const std::string& line : lines) {
+    longestLineWidth = std::max(longestLineWidth, renderer.getTextWidth(CHAREINK_14_FONT_ID, line.c_str()));
+  }
+  const int boxWidth = std::min(maxBoxWidth, longestLineWidth + boxPaddingX * 2);
+  const int boxHeight = static_cast<int>(lines.size()) * lineHeight + boxPaddingY * 2;
+  const int boxX = safeLeft + (safeWidth - boxWidth) / 2;
+  const int maxY = pageHeight - safeBottom - boxHeight;
+  const int boxY = std::min(std::max(safeTop + 8, 0), std::max(maxY, 0));
+
+  renderer.fillRect(boxX, boxY, boxWidth, boxHeight, false);
+  renderer.drawRect(boxX, boxY, boxWidth, boxHeight, true);
+  renderer.drawRect(boxX + 1, boxY + 1, boxWidth - 2, boxHeight - 2, true);
+
+  int textY = boxY + boxPaddingY;
+  for (const std::string& line : lines) {
+    const int lineWidth = renderer.getTextWidth(CHAREINK_14_FONT_ID, line.c_str());
+    const int textX = boxX + (boxWidth - lineWidth) / 2;
+    renderer.drawText(CHAREINK_14_FONT_ID, textX, textY, line.c_str(), true);
+    textY += lineHeight;
+  }
+}
+
+void SleepActivity::drawBirthdayWishOverlay() const {
+  if (!Affirmation::isBirthdayToday()) {
+    return;
+  }
+
+  const char* greeting = Affirmation::birthdayGreeting();
+  if (!greeting || greeting[0] == '\0') {
+    return;
+  }
+
+  const int pageWidth = renderer.getScreenWidth();
+  const int pageHeight = renderer.getScreenHeight();
+  int safeTop = 0;
+  int safeRight = 0;
+  int safeBottom = 0;
+  int safeLeft = 0;
+  renderer.getOrientedViewableTRBL(&safeTop, &safeRight, &safeBottom, &safeLeft);
+
+  const int safeWidth = pageWidth - safeLeft - safeRight;
+  if (safeWidth < 80) {
+    return;
+  }
+
+  constexpr int boxPaddingX = 10;
+  constexpr int boxPaddingY = 8;
+  constexpr int boxMarginX = 20;
+  const int maxBoxWidth = std::max(80, safeWidth - boxMarginX * 2);
+  const int maxTextWidth = std::max(20, maxBoxWidth - boxPaddingX * 2);
+  const auto lines = renderer.wrappedText(CHAREINK_14_FONT_ID, greeting, maxTextWidth, 1);
+  if (lines.empty()) {
+    return;
+  }
+
+  int longestLineWidth = 0;
+  for (const std::string& line : lines) {
+    longestLineWidth = std::max(longestLineWidth, renderer.getTextWidth(CHAREINK_14_FONT_ID, line.c_str()));
+  }
+  const int boxWidth = std::min(maxBoxWidth, longestLineWidth + boxPaddingX * 2);
+  const int lineHeight = renderer.getLineHeight(CHAREINK_14_FONT_ID);
+  const int boxHeight = static_cast<int>(lines.size()) * lineHeight + boxPaddingY * 2;
+  const int boxX = safeLeft + (safeWidth - boxWidth) / 2;
+  const int boxY = pageHeight - safeBottom - boxHeight - 8;
+
+  renderer.fillRect(boxX, boxY, boxWidth, boxHeight, false);
+  renderer.drawRect(boxX, boxY, boxWidth, boxHeight, true);
+  renderer.drawRect(boxX + 1, boxY + 1, boxWidth - 2, boxHeight - 2, true);
+
+  int textY = boxY + boxPaddingY;
+  for (const std::string& line : lines) {
+    const int lineWidth = renderer.getTextWidth(CHAREINK_14_FONT_ID, line.c_str());
+    const int textX = boxX + (boxWidth - lineWidth) / 2;
+    renderer.drawText(CHAREINK_14_FONT_ID, textX, textY, line.c_str(), true);
+    textY += lineHeight;
+  }
+}
+
 void SleepActivity::renderCustomSleepScreen() const {
   SleepImageSelection selection;
   if (selectPinnedSleepImage(SleepImageMode::Custom, selection) ||
@@ -493,6 +606,9 @@ void SleepActivity::renderDefaultSleepScreen() const {
   renderer.drawCenteredText(SMALL_FONT_ID, pageHeight / 2 + 118, visibleBuildInfo.c_str(), lightSleepScreen);
 #endif
 
+  drawAffirmationOverlay();
+  drawBirthdayWishOverlay();
+
   renderer.displayBuffer(HalDisplay::HALF_REFRESH, TURN_OFF_SCREEN_AFTER_SLEEP_REFRESH);
 }
 
@@ -548,6 +664,9 @@ void SleepActivity::renderBitmapSleepScreen(const Bitmap& bitmap) const {
     renderer.invertScreen();
   }
 
+  drawAffirmationOverlay();
+  drawBirthdayWishOverlay();
+
   renderer.displayBuffer(HalDisplay::HALF_REFRESH, TURN_OFF_SCREEN_AFTER_SLEEP_REFRESH);
 
   if (hasGreyscale) {
@@ -555,12 +674,16 @@ void SleepActivity::renderBitmapSleepScreen(const Bitmap& bitmap) const {
     renderer.clearScreen(0x00);
     renderer.setRenderMode(GfxRenderer::GRAYSCALE_LSB);
     renderer.drawBitmap(bitmap, x, y, pageWidth, pageHeight, cropX, cropY);
+    drawAffirmationOverlay();
+    drawBirthdayWishOverlay();
     renderer.copyGrayscaleLsbBuffers();
 
     bitmap.rewindToData();
     renderer.clearScreen(0x00);
     renderer.setRenderMode(GfxRenderer::GRAYSCALE_MSB);
     renderer.drawBitmap(bitmap, x, y, pageWidth, pageHeight, cropX, cropY);
+    drawAffirmationOverlay();
+    drawBirthdayWishOverlay();
     renderer.copyGrayscaleMsbBuffers();
 
     renderer.displayGrayBuffer(TURN_OFF_SCREEN_AFTER_SLEEP_REFRESH);
@@ -628,6 +751,8 @@ void SleepActivity::renderReadingStatsSleepScreen() const {
     renderPerBookStatsPage(renderer, nullptr, bookTitle, bookStats, progressPercent, false, 0, false, false, false);
   }
   renderer.invertScreen();
+  drawAffirmationOverlay();
+  drawBirthdayWishOverlay();
   renderer.displayBuffer(HalDisplay::HALF_REFRESH, TURN_OFF_SCREEN_AFTER_SLEEP_REFRESH);
 }
 
@@ -644,6 +769,8 @@ void SleepActivity::renderMinimalSleepScreen() const {
   const float progressPercent = RecentBookProgress::loadPercent(book);
   MinimalTheme theme;
   theme.drawSleepScreen(renderer, book, &bookStats, progressPercent);
+  drawAffirmationOverlay();
+  drawBirthdayWishOverlay();
   renderer.displayBuffer(HalDisplay::HALF_REFRESH, TURN_OFF_SCREEN_AFTER_SLEEP_REFRESH);
 }
 
@@ -661,6 +788,8 @@ void SleepActivity::renderMinimalStatsSleepScreen() const {
   const float progressPercent = RecentBookProgress::loadPercent(book);
   MinimalTheme theme;
   theme.drawStatsSleepScreen(renderer, book, &bookStats, &globalStats, progressPercent);
+  drawAffirmationOverlay();
+  drawBirthdayWishOverlay();
   renderer.displayBuffer(HalDisplay::HALF_REFRESH, TURN_OFF_SCREEN_AFTER_SLEEP_REFRESH);
 }
 
@@ -671,11 +800,15 @@ void SleepActivity::renderLastScreenSleepScreen() const {
   } else {
     renderer.drawImage(MoonIcon, 0, pageHeight - MOONICON_HEIGHT, MOONICON_WIDTH, MOONICON_HEIGHT);
   }
+  drawAffirmationOverlay();
+  drawBirthdayWishOverlay();
   renderer.displayBuffer(HalDisplay::HALF_REFRESH);
 }
 
 void SleepActivity::renderBlankSleepScreen() const {
   renderer.clearScreen();
+  drawAffirmationOverlay();
+  drawBirthdayWishOverlay();
   renderer.displayBuffer(HalDisplay::HALF_REFRESH, TURN_OFF_SCREEN_AFTER_SLEEP_REFRESH);
 }
 
@@ -876,6 +1009,8 @@ void SleepActivity::renderOverlaySleepScreen() const {
   }
 
   renderer.setOrientation(savedOrientation);
+  drawAffirmationOverlay();
+  drawBirthdayWishOverlay();
   const bool shouldRunGrayscalePass =
       backgroundSupportsGrayscale && (backgroundWasRebuilt || (overlayPageBufferTrusted && !path.empty()));
   renderer.displayBuffer(HalDisplay::HALF_REFRESH, !shouldRunGrayscalePass && TURN_OFF_SCREEN_AFTER_SLEEP_REFRESH);
@@ -896,6 +1031,8 @@ void SleepActivity::renderOverlaySleepScreen() const {
     renderer.restoreBwBuffer();
     return;
   }
+  drawAffirmationOverlay();
+  drawBirthdayWishOverlay();
   renderer.copyGrayscaleLsbBuffers();
 
   renderer.setRenderMode(GfxRenderer::GRAYSCALE_MSB);
@@ -905,6 +1042,8 @@ void SleepActivity::renderOverlaySleepScreen() const {
     renderer.restoreBwBuffer();
     return;
   }
+  drawAffirmationOverlay();
+  drawBirthdayWishOverlay();
   renderer.copyGrayscaleMsbBuffers();
 
   renderer.displayGrayBuffer(TURN_OFF_SCREEN_AFTER_SLEEP_REFRESH);
